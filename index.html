@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="description" content="Stealth Courier — A top-down 2D pixel-art stealth infiltration game built with HTML5, CSS3, ES6+, and Phaser 3.">
+  <title>STEALTH COURIER</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div id="app-shell">
+    <!-- Top Tactical HUD (visible during active gameplay) -->
+    <header id="hud-bar" class="hud-bar hidden" aria-label="Mission HUD">
+      <div class="hud-group hud-left">
+        <div class="hud-pill">
+          <span class="hud-label">SECTOR</span>
+          <span id="hud-level" class="hud-value">01</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">DATA</span>
+          <span id="hud-packages" class="hud-value accent-cyan">0/2</span>
+        </div>
+        <div class="hud-pill" id="hud-terminal-pill">
+          <span class="hud-label">NODE</span>
+          <span id="hud-terminals" class="hud-value accent-amber">0/0</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-center">
+        <div class="hud-pill stealth-pill" id="hud-stealth-pill">
+          <span class="status-dot" id="hud-stealth-dot"></span>
+          <span id="hud-stealth-text" class="hud-value">EXPOSED</span>
+        </div>
+        <div class="hud-objective" id="hud-objective">COLLECT ENCRYPTED PACKAGES</div>
+      </div>
+
+      <div class="hud-group hud-right">
+        <div class="hud-pill">
+          <span class="hud-label">TIME</span>
+          <span id="hud-timer" class="hud-value">00:00</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">SCORE</span>
+          <span id="hud-score" class="hud-value accent-gold">0000</span>
+        </div>
+        <button id="btn-hud-mute" class="icon-btn" type="button" title="Toggle Sound (M)" aria-label="Toggle Sound">🔊</button>
+        <button id="btn-hud-pause" class="icon-btn" type="button" title="Pause (Esc / P)" aria-label="Pause Game">⏸</button>
+      </div>
+    </header>
+
+    <!-- Phaser Game Stage Container -->
+    <main id="stage-wrapper">
+      <div id="game-container"></div>
+
+      <!-- Context Interaction Prompt -->
+      <div id="interaction-prompt" class="interaction-prompt hidden"></div>
+
+      <!-- Main Menu Overlay -->
+      <section id="screen-menu" class="overlay-screen" aria-label="Main Menu">
+        <div class="panel menu-panel">
+          <div class="badge-row">
+            <span class="sys-badge">PHASER 3 CANVAS</span>
+            <span class="sys-badge">STEALTH ACTION</span>
+          </div>
+          <h1 class="game-title">STEALTH<span>COURIER</span></h1>
+          <p class="game-subtitle">Infiltrate high-security sectors. Evade sentinels &amp; surveillance cones. Extract the payload.</p>
+
+          <div class="menu-actions">
+            <button id="btn-play-continue" class="btn btn-primary" type="button">DEPLOY MISSION</button>
+            <button id="btn-level-select" class="btn btn-secondary" type="button">SECTOR SELECT</button>
+            <button id="btn-how-to-play" class="btn btn-ghost" type="button">BRIEFING &amp; CONTROLS</button>
+          </div>
+
+          <div class="menu-toggles">
+            <button id="btn-menu-sound" class="btn-chip" type="button">SOUND: ON</button>
+            <button id="btn-menu-touch" class="btn-chip" type="button">TOUCH HUD: AUTO</button>
+            <button id="btn-menu-reset" class="btn-chip btn-danger-chip" type="button">RESET SAVE</button>
+          </div>
+
+          <div class="save-summary" id="menu-save-summary"></div>
+        </div>
+      </section>
+
+      <!-- Level Select Overlay -->
+      <section id="screen-levels" class="overlay-screen hidden" aria-label="Sector Select">
+        <div class="panel levels-panel">
+          <div class="panel-header">
+            <h2>SELECT SECTOR</h2>
+            <button id="btn-levels-back" class="btn btn-ghost btn-sm" type="button">BACK</button>
+          </div>
+          <div id="levels-grid" class="levels-grid"></div>
+        </div>
+      </section>
+
+      <!-- Briefing / How To Play Overlay -->
+      <section id="screen-help" class="overlay-screen hidden" aria-label="Mission Briefing">
+        <div class="panel help-panel">
+          <div class="panel-header">
+            <h2>COURIER BRIEFING</h2>
+            <button id="btn-help-back" class="btn btn-ghost btn-sm" type="button">CLOSE</button>
+          </div>
+          <div class="help-grid">
+            <div class="help-card">
+              <h3>MOVEMENT &amp; STEALTH</h3>
+              <ul>
+                <li><strong>Laptop</strong>: <code>WASD</code> / <code>Arrows</code> move • <code>Shift</code> sneak • <code>E</code> / <code>Space</code> hide or hack • <code>P</code> / <code>Esc</code> pause</li>
+                <li><strong>Phone / Touch</strong>: Virtual Joystick move • <code>SNEAK</code> toggle • <code>HIDE / ACT</code> hide or hack • <code>⏸</code> pause</li>
+              </ul>
+            </div>
+            <div class="help-card">
+              <h3>TACTICAL MECHANICS</h3>
+              <ul>
+                <li><strong>Shadow Zones</strong> (dark striped tiles): Reduce enemy detection range.</li>
+                <li><strong>Stealth Lockers</strong> (vented pods): Press <code>E</code> / <code>SPACE</code> to hide completely.</li>
+                <li><strong>Guards &amp; Cameras</strong>: Stay out of red/cyan vision cones!</li>
+                <li><strong>Terminals</strong>: Hack amber nodes to unlock Extraction &amp; stun cameras for 12s.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section id="screen-pause" class="overlay-screen hidden" aria-label="Pause Menu">
+        <div class="panel modal-panel">
+          <h2>MISSION PAUSED</h2>
+          <p class="modal-sub" id="pause-sector-name">Sector 01</p>
+          <div class="menu-actions">
+            <button id="btn-pause-resume" class="btn btn-primary" type="button">RESUME</button>
+            <button id="btn-pause-restart" class="btn btn-secondary" type="button">RESTART SECTOR</button>
+            <button id="btn-pause-sound" class="btn btn-ghost" type="button">SOUND: ON</button>
+            <button id="btn-pause-touch" class="btn btn-ghost" type="button">TOUCH HUD: AUTO</button>
+            <button id="btn-pause-menu" class="btn btn-ghost" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Over Overlay -->
+      <section id="screen-gameover" class="overlay-screen hidden" aria-label="Mission Failed">
+        <div class="panel modal-panel danger-panel">
+          <div class="modal-tag tag-danger">SIGNAL LOST</div>
+          <h2>MISSION FAILED</h2>
+          <p class="modal-sub" id="gameover-reason">Detected by security patrol.</p>
+          <div class="stat-strip">
+            <div class="stat-box">
+              <span class="stat-label">TIME</span>
+              <span class="stat-val" id="gameover-time">00:00</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">DATA</span>
+              <span class="stat-val" id="gameover-data">0/0</span>
+            </div>
+          </div>
+          <div class="menu-actions">
+            <button id="btn-gameover-retry" class="btn btn-primary" type="button">RETRY SECTOR</button>
+            <button id="btn-gameover-levels" class="btn btn-secondary" type="button">SECTOR SELECT</button>
+            <button id="btn-gameover-menu" class="btn btn-ghost" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Victory Overlay -->
+      <section id="screen-victory" class="overlay-screen hidden" aria-label="Sector Cleared">
+        <div class="panel modal-panel victory-panel">
+          <div class="modal-tag tag-success" id="victory-tag">EXTRACTION COMPLETE</div>
+          <h2 id="victory-title">SECTOR CLEARED</h2>
+          <div class="stars-row" id="victory-stars" aria-label="Star Rating">★★★</div>
+          <div class="score-breakdown" id="victory-breakdown"></div>
+          <div class="menu-actions">
+            <button id="btn-victory-next" class="btn btn-primary" type="button">NEXT SECTOR</button>
+            <button id="btn-victory-replay" class="btn btn-secondary" type="button">REPLAY SECTOR</button>
+            <button id="btn-victory-menu" class="btn btn-ghost" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Responsive Mobile Touch Controls -->
+    <div id="touch-controls" class="touch-controls hidden" aria-label="Touch Controls">
+      <div class="touch-left">
+        <div id="touch-joystick" class="joystick-base" aria-label="Movement Joystick">
+          <div id="touch-knob" class="joystick-knob"></div>
+        </div>
+      </div>
+      <div class="touch-right">
+        <button id="btn-touch-sneak" class="touch-btn touch-sneak" type="button">SNEAK</button>
+        <button id="btn-touch-action" class="touch-btn touch-action" type="button">HIDE / ACT</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      function startGame() {
+        const script = document.createElement('script');
+        script.type = 'module';
+        script.src = './game.js';
+        document.body.appendChild(script);
+      }
+
+      const localPhaser = document.createElement('script');
+      localPhaser.src = './assets/vendor/phaser.min.js';
+      localPhaser.onload = startGame;
+      localPhaser.onerror = function () {
+        const cdnPhaser = document.createElement('script');
+        cdnPhaser.src = 'https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js';
+        cdnPhaser.onload = startGame;
+        document.head.appendChild(cdnPhaser);
+      };
+      document.head.appendChild(localPhaser);
+    })();
+  </script>
+</body>
+</html>
